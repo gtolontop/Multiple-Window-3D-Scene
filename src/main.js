@@ -90,6 +90,9 @@ class App {
         document.getElementById('position').textContent =
             `${this.windowManager.position.x}, ${this.windowManager.position.y}`;
 
+        document.getElementById('size').textContent =
+            `${this.windowManager.size.width}x${this.windowManager.size.height}`;
+
         const windowCount = this.windowManager.getWindowCount();
         document.getElementById('window-count').textContent = windowCount;
 
@@ -102,10 +105,17 @@ class App {
             document.getElementById('connection-info').textContent =
                 `Connected to ${otherWindows.length} window(s)`;
             document.getElementById('connection-info').style.color = '#0f0';
+
+            // Debug: Show other window positions
+            const debugInfo = otherWindows.map(w =>
+                `[${w.position.x},${w.position.y}]`
+            ).join(' ');
+            document.getElementById('other-windows-debug').textContent = debugInfo;
         } else {
             document.getElementById('connection-info').textContent =
                 'No other windows detected';
             document.getElementById('connection-info').style.color = '#f80';
+            document.getElementById('other-windows-debug').textContent = 'none';
         }
 
         document.getElementById('fps').textContent = this.fps;
