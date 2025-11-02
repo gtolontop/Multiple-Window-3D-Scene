@@ -126,6 +126,11 @@ class App {
     animate() {
         requestAnimationFrame(() => this.animate());
 
+        // Update window data with sphere color
+        if (this.frameCount % 10 === 0) {
+            this.windowManager.updateWindowData(this.sceneManager.getSphereColor());
+        }
+
         // Update systems
         this.sceneManager.update();
         this.particleSystem.update();
