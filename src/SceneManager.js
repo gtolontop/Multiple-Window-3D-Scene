@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FlowEffect } from './FlowEffect.js';
+import { RemoteSphere } from './RemoteSphere.js';
 
 export class SceneManager {
     constructor(container, windowManager) {
@@ -12,6 +13,7 @@ export class SceneManager {
         this.sphere = null;
         this.connectionLines = [];
         this.flowEffect = null;
+        this.remoteSpheres = new Map(); // Store spheres from other windows
 
         this.sphereColor = this.getRandomColor();
 
@@ -208,6 +210,36 @@ export class SceneManager {
         // Update flow effect
         if (this.flowEffect) {
             this.flowEffect.update(otherWindows);
+        }
+
+        // Update remote spheres (spheres from other windows)
+        this.updateRemoteSpheres(otherWindows);
+    }
+
+    updateRemoteSpheres(otherWindows) {
+        // Create or update remote spheres
+        otherWindows.forEach(windowData => {
+            if (!this.remoteSpheres.has(windowData.id)) {
+                // Create new remote sphere
+                const remoteSphere = new RemoteSphere(
+                    this.scene,
+                    windowData,
+                    this.windowManager
+                );
+                this.remoteSpheres.set(windowData.id, remoteSphere);
+            } else {
+                // Update existing remote sphere
+                this.remoteSpheres.get(windowData.id).update(windowData);
+            }
+        });
+
+        // Remove remote spheres for windows that no longer exist
+        const existingWindowIds = new Set(otherWindows.map(w => w.id));
+        for (const [windowId, remoteSphere] of this.remoteSpheres.entries()) {
+            if (!existingWindowIds.has(windowId)) {
+                remoteSphere.destroy();
+                this.remoteSpheres.delete(windowId);
+            }
         }
     }
 
