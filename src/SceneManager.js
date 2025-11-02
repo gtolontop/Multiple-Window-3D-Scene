@@ -95,15 +95,14 @@ export class SceneManager {
         // Clear previous connection lines
         this.connectionLines.forEach(line => {
             this.scene.remove(line);
-            line.geometry.dispose();
-            line.material.dispose();
+            if (line.geometry) line.geometry.dispose();
+            if (line.material) line.material.dispose();
         });
         this.connectionLines = [];
 
+        // Always draw connections to ALL other windows, not just adjacent
         otherWindows.forEach(otherWindow => {
-            if (this.windowManager.isWindowAdjacent(otherWindow)) {
-                this.drawBeamToWindow(otherWindow);
-            }
+            this.drawBeamToWindow(otherWindow);
         });
     }
 
@@ -120,6 +119,9 @@ export class SceneManager {
         const maxY = this.windowManager.size.height / 2;
 
         const distance = Math.sqrt(relativeX * relativeX + relativeY * relativeY);
+
+        if (distance === 0) return; // Skip if windows are at the same position
+
         const normalizedX = relativeX / distance;
         const normalizedY = relativeY / distance;
 
@@ -133,29 +135,54 @@ export class SceneManager {
 
         const geometry = new THREE.BufferGeometry().setFromPoints(points);
 
-        // Use a gradient-like effect by making the line fade
+        // Use a brighter, more visible line
         const material = new THREE.LineBasicMaterial({
             color: this.sphereColor,
             transparent: true,
-            opacity: 0.4,
-            linewidth: 2
+            opacity: 0.8,
+            linewidth: 3
         });
 
         const line = new THREE.Line(geometry, material);
         this.scene.add(line);
         this.connectionLines.push(line);
 
-        // Add small indicator sphere at the edge
-        const indicatorGeometry = new THREE.SphereGeometry(5, 8, 8);
+        // Add larger, more visible indicator sphere at the edge
+        const indicatorGeometry = new THREE.SphereGeometry(8, 16, 16);
         const indicatorMaterial = new THREE.MeshBasicMaterial({
             color: this.sphereColor,
             transparent: true,
-            opacity: 0.6
+            opacity: 0.9
         });
         const indicator = new THREE.Mesh(indicatorGeometry, indicatorMaterial);
         indicator.position.set(edgeX, edgeY, 0);
+
+        // Animate the indicator
+        const time = Date.now() * 0.001;
+        indicator.scale.setScalar(1 + Math.sin(time * 3) * 0.2);
+
         this.scene.add(indicator);
         this.connectionLines.push(indicator);
+
+        // Add text label showing direction (using sprite-based text alternative)
+        // Create an arrow indicator
+        const arrowGeometry = new THREE.ConeGeometry(6, 15, 8);
+        const arrowMaterial = new THREE.MeshBasicMaterial({
+            color: this.sphereColor,
+            transparent: true,
+            opacity: 0.7
+        });
+        const arrow = new THREE.Mesh(arrowGeometry, arrowMaterial);
+
+        // Position arrow at 70% along the line
+        arrow.position.set(edgeX * 0.7, edgeY * 0.7, 0);
+
+        // Rotate arrow to point in the direction of the line
+        const angle = Math.atan2(edgeY, edgeX);
+        arrow.rotation.z = angle - Math.PI / 2;
+
+        this.scene.add(arrow);
+        this.connectionLines.push(arrow);
     }
 
     update() {
