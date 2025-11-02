@@ -79,25 +79,29 @@ export class SceneManager {
     }
 
     createSphere() {
-        const geometry = new THREE.SphereGeometry(40, 32, 32);
+        // IMPORTANT: The sphere is at (0,0,0) in the VIRTUAL WORLD
+        // All windows see the SAME sphere, but from different camera positions
+
+        const geometry = new THREE.SphereGeometry(80, 64, 64); // Bigger for better visibility
         const material = new THREE.MeshPhongMaterial({
             color: this.sphereColor,
             emissive: this.sphereColor,
-            emissiveIntensity: 0.3,
-            shininess: 100
+            emissiveIntensity: 0.4,
+            shininess: 100,
+            specular: 0xffffff
         });
 
         this.sphere = new THREE.Mesh(geometry, material);
-        this.sphere.position.set(0, 0, 0);
+        this.sphere.position.set(0, 0, 0); // Fixed at origin of virtual world
         this.scene.add(this.sphere);
 
         // Add wireframe overlay
-        const wireframeGeometry = new THREE.SphereGeometry(42, 16, 16);
+        const wireframeGeometry = new THREE.SphereGeometry(85, 32, 32);
         const wireframeMaterial = new THREE.MeshBasicMaterial({
             color: this.sphereColor,
             wireframe: true,
             transparent: true,
-            opacity: 0.3
+            opacity: 0.2
         });
         const wireframe = new THREE.Mesh(wireframeGeometry, wireframeMaterial);
         this.sphere.add(wireframe);
@@ -228,50 +232,37 @@ export class SceneManager {
     }
 
     updateCameraPosition() {
-        // NOUVELLE APPROCHE: La caméra se déplace dans le monde virtuel
-        // basée sur la position de la fenêtre sur l'écran
+        // VIRTUAL WORLD APPROACH - The KEY to perfect synchronization!
+        //
+        // Concept: Instead of moving spheres to match window positions,
+        // we move the CAMERA based on the window's position on the screen.
+        //
+        // This creates a "portal" effect where each window is a view
+        // into the same shared 3D space.
 
-        // Calculate camera offset based on window screen position
-        const offsetX = this.windowManager.position.x;
-        const offsetY = -this.windowManager.position.y; // Flip Y
+        // Get window position on screen
+        const winX = this.windowManager.position.x;
+        const winY = this.windowManager.position.y;
 
-        // Move camera to simulate window moving in virtual space
-        // This creates the illusion that the world is continuous
-        this.camera.position.x = offsetX;
-        this.camera.position.y = offsetY;
+        // Position camera in virtual space
+        // The camera moves OPPOSITE to window movement to create parallax
+        this.camera.position.x = winX * 0.5;  // Scale factor for better effect
+        this.camera.position.y = -winY * 0.5; // Flip Y and scale
+        this.camera.position.z = 400;          // Fixed distance from world
 
-        // Camera always looks at origin where main sphere is
+        // Always look at the center of the virtual world (where sphere is)
         this.camera.lookAt(0, 0, 0);
     }
 
     updateRemoteSpheres(otherWindows) {
-        // Get global time for synchronization
-        const globalTime = this.globalCoords.getGlobalTime();
+        // NO MORE REMOTE SPHERES!
+        // With the virtual world approach, all windows see the SAME sphere
+        // No need to render "ghost" spheres anymore
 
-        // Create or update remote spheres
-        otherWindows.forEach(windowData => {
-            if (!this.remoteSpheres.has(windowData.id)) {
-                // Create new remote sphere
-                const remoteSphere = new RemoteSphere(
-                    this.scene,
-                    windowData,
-                    this.windowManager,
-                    this.globalCoords
-                );
-                this.remoteSpheres.set(windowData.id, remoteSphere);
-            } else {
-                // Update existing remote sphere with global time
-                this.remoteSpheres.get(windowData.id).update(windowData, globalTime);
-            }
-        });
-
-        // Remove remote spheres for windows that no longer exist
-        const existingWindowIds = new Set(otherWindows.map(w => w.id));
+        // Clean up any existing remote spheres
         for (const [windowId, remoteSphere] of this.remoteSpheres.entries()) {
-            if (!existingWindowIds.has(windowId)) {
-                remoteSphere.destroy();
-                this.remoteSpheres.delete(windowId);
-            }
+            remoteSphere.destroy();
+            this.remoteSpheres.delete(windowId);
         }
     }
 
