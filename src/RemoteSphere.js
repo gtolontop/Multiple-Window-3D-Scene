@@ -12,25 +12,26 @@ export class RemoteSphere {
     }
 
     createMesh() {
-        // Create a semi-transparent "ghost" sphere
+        // Create sphere with EXACT same geometry as the main sphere
         const geometry = new THREE.SphereGeometry(40, 32, 32);
         const material = new THREE.MeshPhongMaterial({
             color: this.windowData.sphereColor || 0xff0000,
             transparent: true,
-            opacity: 0.5,
+            opacity: 0.7, // More visible for better sync perception
             emissive: this.windowData.sphereColor || 0xff0000,
-            emissiveIntensity: 0.2
+            emissiveIntensity: 0.3,
+            shininess: 100
         });
 
         this.mesh = new THREE.Mesh(geometry, material);
 
-        // Add wireframe for better visibility
+        // Add EXACT same wireframe as main sphere
         const wireframeGeometry = new THREE.SphereGeometry(42, 16, 16);
         const wireframeMaterial = new THREE.MeshBasicMaterial({
             color: this.windowData.sphereColor || 0xff0000,
             wireframe: true,
             transparent: true,
-            opacity: 0.6
+            opacity: 0.3
         });
         const wireframe = new THREE.Mesh(wireframeGeometry, wireframeMaterial);
         this.mesh.add(wireframe);
@@ -42,26 +43,29 @@ export class RemoteSphere {
     updatePosition() {
         if (!this.mesh) return;
 
-        // Calculate the relative position of the other window's center
+        // PIXEL-PERFECT POSITIONING:
+        // Calculate absolute screen positions
         const otherWindowCenterX = this.windowData.position.x + this.windowData.size.width / 2;
         const otherWindowCenterY = this.windowData.position.y + this.windowData.size.height / 2;
 
         const myWindowCenterX = this.currentWindowManager.position.x + this.currentWindowManager.size.width / 2;
         const myWindowCenterY = this.currentWindowManager.position.y + this.currentWindowManager.size.height / 2;
 
-        // Relative position in screen space
+        // Calculate pixel-perfect relative position
         const relativeX = otherWindowCenterX - myWindowCenterX;
         const relativeY = -(otherWindowCenterY - myWindowCenterY); // Flip Y for Three.js
 
-        // Position the sphere
+        // Position the sphere with EXACT coordinates (no rounding)
         this.mesh.position.set(relativeX, relativeY, 0);
 
-        // Rotate gently
-        this.mesh.rotation.y += 0.005;
-        this.mesh.rotation.x += 0.002;
+        // SYNCHRONIZED rotation based on shared timestamp
+        // Use the other window's timestamp for perfect sync
+        const time = (this.windowData.timestamp || Date.now()) * 0.001;
+        this.mesh.rotation.y = time * 0.5;
+        this.mesh.rotation.x = time * 0.2;
 
-        // Pulse effect
-        const pulse = 1 + Math.sin(Date.now() * 0.001) * 0.05;
+        // SYNCHRONIZED pulse effect
+        const pulse = 1 + Math.sin(time) * 0.05;
         this.mesh.scale.setScalar(pulse);
     }
 
