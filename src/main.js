@@ -89,11 +89,23 @@ class App {
         document.getElementById('position').textContent =
             `${this.windowManager.position.x}, ${this.windowManager.position.y}`;
 
-        document.getElementById('window-count').textContent =
-            this.windowManager.getWindowCount();
+        const windowCount = this.windowManager.getWindowCount();
+        document.getElementById('window-count').textContent = windowCount;
 
         document.getElementById('particle-count').textContent =
             this.particleSystem.getParticleCount();
+
+        // Display connection info
+        const otherWindows = this.windowManager.getOtherWindows();
+        if (otherWindows.length > 0) {
+            document.getElementById('connection-info').textContent =
+                `Connected to ${otherWindows.length} window(s)`;
+            document.getElementById('connection-info').style.color = '#0f0';
+        } else {
+            document.getElementById('connection-info').textContent =
+                'No other windows detected';
+            document.getElementById('connection-info').style.color = '#f80';
+        }
 
         document.getElementById('fps').textContent = this.fps;
     }
