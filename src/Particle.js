@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 export class Particle {
-    constructor(scene, startPosition, velocity, color = 0xff0000, windowManager) {
+    constructor(scene, startPosition, velocity, color = 0xff0000, windowManager, size = 4) {
         this.scene = scene;
         this.windowManager = windowManager;
         this.id = `particle-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
@@ -18,11 +18,16 @@ export class Particle {
 
         this.color = color;
         this.active = true;
-        this.lifespan = 300; // frames
+        this.lifespan = 500; // frames - longer life
         this.age = 0;
+        this.size = size;
 
-        // Create Three.js mesh
-        const geometry = new THREE.SphereGeometry(3, 8, 8);
+        // Trail effect
+        this.trail = [];
+        this.maxTrailLength = 10;
+
+        // Create Three.js mesh with glow effect
+        const geometry = new THREE.SphereGeometry(this.size, 16, 16);
         const material = new THREE.MeshBasicMaterial({
             color: this.color,
             transparent: true,
@@ -30,6 +35,16 @@ export class Particle {
         });
         this.mesh = new THREE.Mesh(geometry, material);
         this.mesh.position.set(this.position.x, this.position.y, this.position.z);
+
+        // Add glow effect
+        const glowGeometry = new THREE.SphereGeometry(this.size * 2, 16, 16);
+        const glowMaterial = new THREE.MeshBasicMaterial({
+            color: this.color,
+            transparent: true,
+            opacity: 0.3
+        });
+        this.glow = new THREE.Mesh(glowGeometry, glowMaterial);
+        this.mesh.add(this.glow);
 
         this.scene.add(this.mesh);
     }
@@ -44,17 +59,43 @@ export class Particle {
             return false;
         }
 
+        // Add smooth easing to velocity for more fluid movement
+        this.velocity.x *= 0.99; // Slight drag for more organic feel
+        this.velocity.y *= 0.99;
+
         // Update position
         this.position.x += this.velocity.x;
         this.position.y += this.velocity.y;
         this.position.z += this.velocity.z;
 
-        // Update mesh position
-        this.mesh.position.set(this.position.x, this.position.y, this.position.z);
+        // Add subtle wobble for more organic movement
+        const wobble = Math.sin(this.age * 0.1) * 0.5;
+        const wobbleY = Math.cos(this.age * 0.15) * 0.5;
 
-        // Fade out near end of life
+        // Update mesh position with wobble
+        this.mesh.position.set(
+            this.position.x + wobble,
+            this.position.y + wobbleY,
+            this.position.z
+        );
+
+        // Animate glow
+        if (this.glow) {
+            const pulse = 0.5 + Math.sin(this.age * 0.2) * 0.3;
+            this.glow.scale.setScalar(pulse);
+        }
+
+        // Fade out near end of life with smooth curve
         const lifeFraction = this.age / this.lifespan;
-        this.mesh.material.opacity = 1 - lifeFraction;
+        const smoothFade = 1 - Math.pow(lifeFraction, 2);
+        this.mesh.material.opacity = smoothFade;
+        if (this.glow) {
+            this.glow.material.opacity = smoothFade * 0.3;
+        }
+
+        // Rotate for more visual interest
+        this.mesh.rotation.x += 0.05;
+        this.mesh.rotation.y += 0.03;
 
         // Calculate global screen position
         const globalPosition = this.getGlobalScreenPosition();
@@ -71,13 +112,28 @@ export class Particle {
                 this.transferToWindow(targetWindow);
                 return false;
             } else {
-                // No window found, destroy particle
-                this.destroy();
-                return false;
+                // No window found, keep particle alive but bounce it back
+                this.bounceBack();
             }
         }
 
         return true;
+    }
+
+    bounceBack() {
+        // Bounce particles back instead of destroying them
+        const halfWidth = this.windowManager.size.width / 2;
+        const halfHeight = this.windowManager.size.height / 2;
+
+        if (Math.abs(this.position.x) > halfWidth) {
+            this.velocity.x *= -0.8;
+            this.position.x = Math.sign(this.position.x) * halfWidth;
+        }
+
+        if (Math.abs(this.position.y) > halfHeight) {
+            this.velocity.y *= -0.8;
+            this.position.y = Math.sign(this.position.y) * halfHeight;
+        }
     }
 
     getGlobalScreenPosition() {
