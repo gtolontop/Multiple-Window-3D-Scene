@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FlowEffect } from './FlowEffect.js';
 import { RemoteSphere } from './RemoteSphere.js';
+import { GlobalCoordinates } from './GlobalCoordinates.js';
 
 export class SceneManager {
     constructor(container, windowManager) {
@@ -14,6 +15,7 @@ export class SceneManager {
         this.connectionLines = [];
         this.flowEffect = null;
         this.remoteSpheres = new Map(); // Store spheres from other windows
+        this.globalCoords = new GlobalCoordinates(); // Global coordinate system
 
         this.sphereColor = this.getRandomColor();
 
@@ -197,15 +199,16 @@ export class SceneManager {
     }
 
     update() {
-        // SYNCHRONIZED animation for the sphere using shared timestamp
+        // SYNCHRONIZED animation using global time
         if (this.sphere) {
-            // Use a consistent time base for perfect sync across windows
-            const time = Date.now() * 0.001;
-            this.sphere.rotation.y = time * 0.5;
-            this.sphere.rotation.x = time * 0.2;
+            // Use global synchronized time for perfect alignment
+            const globalTime = this.globalCoords.getGlobalTime();
+
+            this.sphere.rotation.y = globalTime * 0.5;
+            this.sphere.rotation.x = globalTime * 0.2;
 
             // Synchronized pulse effect
-            const pulse = 1 + Math.sin(time) * 0.05;
+            const pulse = 1 + Math.sin(globalTime) * 0.05;
             this.sphere.scale.setScalar(pulse);
         }
 
@@ -223,6 +226,9 @@ export class SceneManager {
     }
 
     updateRemoteSpheres(otherWindows) {
+        // Get global time for synchronization
+        const globalTime = this.globalCoords.getGlobalTime();
+
         // Create or update remote spheres
         otherWindows.forEach(windowData => {
             if (!this.remoteSpheres.has(windowData.id)) {
@@ -230,12 +236,13 @@ export class SceneManager {
                 const remoteSphere = new RemoteSphere(
                     this.scene,
                     windowData,
-                    this.windowManager
+                    this.windowManager,
+                    this.globalCoords
                 );
                 this.remoteSpheres.set(windowData.id, remoteSphere);
             } else {
-                // Update existing remote sphere
-                this.remoteSpheres.get(windowData.id).update(windowData);
+                // Update existing remote sphere with global time
+                this.remoteSpheres.get(windowData.id).update(windowData, globalTime);
             }
         });
 
