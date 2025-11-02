@@ -51,15 +51,20 @@ export class WindowManager {
 
     updateWindowData(sphereColor) {
         // Get current window position and size with HIGH PRECISION
-        this.position = {
-            x: Math.round(window.screenX),
-            y: Math.round(window.screenY)
-        };
+        const newX = Math.round(window.screenX);
+        const newY = Math.round(window.screenY);
+        const newWidth = Math.round(window.innerWidth);
+        const newHeight = Math.round(window.innerHeight);
 
-        this.size = {
-            width: Math.round(window.innerWidth),
-            height: Math.round(window.innerHeight)
-        };
+        // Only update if changed to reduce localStorage writes
+        const changed =
+            this.position.x !== newX ||
+            this.position.y !== newY ||
+            this.size.width !== newWidth ||
+            this.size.height !== newHeight;
+
+        this.position = { x: newX, y: newY };
+        this.size = { width: newWidth, height: newHeight };
 
         this.screenBounds = {
             left: this.position.x,
@@ -68,8 +73,11 @@ export class WindowManager {
             bottom: this.position.y + this.size.height
         };
 
-        // Save to localStorage
-        this.saveToStorage(sphereColor);
+        // Save to localStorage (only if changed or first time)
+        if (changed || !this._initialized) {
+            this.saveToStorage(sphereColor);
+            this._initialized = true;
+        }
     }
 
     saveToStorage(sphereColor) {

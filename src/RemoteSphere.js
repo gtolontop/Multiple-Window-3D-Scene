@@ -56,6 +56,15 @@ export class RemoteSphere {
         const relativeX = otherWindowCenterX - myWindowCenterX;
         const relativeY = -(otherWindowCenterY - myWindowCenterY); // Flip Y for Three.js
 
+        // Debug log (only occasionally to avoid spam)
+        if (Math.random() < 0.01) {
+            console.log('RemoteSphere position:', {
+                other: { x: this.windowData.position.x, y: this.windowData.position.y },
+                me: { x: this.currentWindowManager.position.x, y: this.currentWindowManager.position.y },
+                relative: { x: relativeX, y: relativeY }
+            });
+        }
+
         // Position the sphere with EXACT coordinates (no rounding)
         this.mesh.position.set(relativeX, relativeY, 0);
 
