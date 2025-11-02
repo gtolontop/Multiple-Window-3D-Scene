@@ -2,10 +2,11 @@ import * as THREE from 'three';
 
 // Represents a sphere from another window
 export class RemoteSphere {
-    constructor(scene, windowData, currentWindowManager) {
+    constructor(scene, windowData, currentWindowManager, globalCoords) {
         this.scene = scene;
         this.windowData = windowData;
         this.currentWindowManager = currentWindowManager;
+        this.globalCoords = globalCoords;
         this.mesh = null;
 
         this.createMesh();
@@ -40,7 +41,7 @@ export class RemoteSphere {
         this.updatePosition();
     }
 
-    updatePosition() {
+    updatePosition(globalTime) {
         if (!this.mesh) return;
 
         // PIXEL-PERFECT POSITIONING:
@@ -58,9 +59,8 @@ export class RemoteSphere {
         // Position the sphere with EXACT coordinates (no rounding)
         this.mesh.position.set(relativeX, relativeY, 0);
 
-        // SYNCHRONIZED rotation based on shared timestamp
-        // Use the other window's timestamp for perfect sync
-        const time = (this.windowData.timestamp || Date.now()) * 0.001;
+        // SYNCHRONIZED rotation using global time
+        const time = globalTime || this.globalCoords.getGlobalTime();
         this.mesh.rotation.y = time * 0.5;
         this.mesh.rotation.x = time * 0.2;
 
@@ -69,9 +69,9 @@ export class RemoteSphere {
         this.mesh.scale.setScalar(pulse);
     }
 
-    update(windowData) {
+    update(windowData, globalTime) {
         this.windowData = windowData;
-        this.updatePosition();
+        this.updatePosition(globalTime);
     }
 
     destroy() {
