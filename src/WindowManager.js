@@ -15,12 +15,20 @@ export class WindowManager {
         // Update window data immediately
         this.updateWindowData();
 
+        // IMPORTANT: Load existing windows from localStorage at startup
+        this.loadExistingWindows();
+
         // Listen for storage changes from other windows
         window.addEventListener('storage', (e) => {
             if (e.key === 'windows') {
                 this.handleWindowUpdate(e.newValue);
             }
         });
+
+        // IMPORTANT: Poll localStorage periodically since storage event doesn't fire in same window
+        setInterval(() => {
+            this.loadExistingWindows();
+        }, 100);
 
         // Track window movement
         this.trackWindowMovement();
@@ -79,6 +87,21 @@ export class WindowManager {
             localStorage.setItem('windows', JSON.stringify(allWindows));
         } catch (error) {
             console.error('Error saving to localStorage:', error);
+        }
+    }
+
+    loadExistingWindows() {
+        try {
+            const allWindows = JSON.parse(localStorage.getItem('windows') || '{}');
+
+            // Update other windows map
+            for (const [windowId, windowData] of Object.entries(allWindows)) {
+                if (windowId !== this.id) {
+                    this.otherWindows.set(windowId, windowData);
+                }
+            }
+        } catch (error) {
+            console.error('Error loading existing windows:', error);
         }
     }
 
