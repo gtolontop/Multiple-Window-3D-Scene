@@ -32,18 +32,17 @@ export class SceneManager {
         this.renderer.setPixelRatio(window.devicePixelRatio);
         this.container.appendChild(this.renderer.domElement);
 
-        // Setup camera with EXACT same parameters for all windows
-        // This ensures pixel-perfect alignment across windows
+        // Setup camera - VIRTUAL CAMERA APPROACH
+        // Each window's camera looks at the same virtual world but from different positions
         this.camera = new THREE.PerspectiveCamera(
-            75, // FIXED FOV - same for all windows
+            75,
             window.innerWidth / window.innerHeight,
             0.1,
-            5000 // Increased far plane to see distant spheres
+            10000
         );
 
-        // Camera at EXACT same position in all windows
-        this.camera.position.set(0, 0, 300);
-        this.camera.lookAt(0, 0, 0);
+        // Camera position will be updated based on window position in updateCameraPosition()
+        this.camera.position.z = 400;
 
         // Setup lighting
         const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
@@ -199,6 +198,9 @@ export class SceneManager {
     }
 
     update() {
+        // Update camera position based on window position
+        this.updateCameraPosition();
+
         // SYNCHRONIZED animation using global time
         if (this.sphere) {
             // Use global synchronized time for perfect alignment
@@ -223,6 +225,23 @@ export class SceneManager {
 
         // Update remote spheres (spheres from other windows)
         this.updateRemoteSpheres(otherWindows);
+    }
+
+    updateCameraPosition() {
+        // NOUVELLE APPROCHE: La caméra se déplace dans le monde virtuel
+        // basée sur la position de la fenêtre sur l'écran
+
+        // Calculate camera offset based on window screen position
+        const offsetX = this.windowManager.position.x;
+        const offsetY = -this.windowManager.position.y; // Flip Y
+
+        // Move camera to simulate window moving in virtual space
+        // This creates the illusion that the world is continuous
+        this.camera.position.x = offsetX;
+        this.camera.position.y = offsetY;
+
+        // Camera always looks at origin where main sphere is
+        this.camera.lookAt(0, 0, 0);
     }
 
     updateRemoteSpheres(otherWindows) {
