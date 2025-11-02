@@ -174,6 +174,7 @@ export class Particle {
             color: this.color,
             age: this.age,
             lifespan: this.lifespan,
+            size: this.size,
             targetWindowId: targetWindow.id,
             timestamp: Date.now()
         };

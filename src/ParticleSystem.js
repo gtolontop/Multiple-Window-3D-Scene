@@ -75,12 +75,13 @@ export class ParticleSystem {
             transferData.position,
             transferData.velocity,
             transferData.color,
-            this.windowManager
+            this.windowManager,
+            transferData.size || 4
         );
 
         // Restore age and lifespan
         particle.age = transferData.age || 0;
-        particle.lifespan = transferData.lifespan || 300;
+        particle.lifespan = transferData.lifespan || 500;
         particle.id = transferData.id;
 
         this.particles.push(particle);
@@ -150,7 +151,7 @@ export class ParticleSystem {
     emitParticleBurst(position, count = 10, color) {
         for (let i = 0; i < count; i++) {
             const angle = (Math.PI * 2 * i) / count;
-            const speed = 3 + Math.random() * 2;
+            const speed = 3 + Math.random() * 3;
 
             const velocity = {
                 x: Math.cos(angle) * speed,
@@ -158,7 +159,7 @@ export class ParticleSystem {
                 z: (Math.random() - 0.5) * 2
             };
 
-            this.createParticle(position, velocity, color);
+            this.createParticle(position, velocity, color, 5); // Larger burst particles
         }
     }
 
