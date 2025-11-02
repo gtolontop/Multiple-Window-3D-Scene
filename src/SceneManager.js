@@ -55,8 +55,8 @@ export class SceneManager {
         // Create main sphere for this window
         this.createSphere();
 
-        // Create flow effect
-        this.flowEffect = new FlowEffect(this.scene, this.windowManager, this.sphereColor);
+        // Flow effect disabled for virtual world approach
+        // this.flowEffect = new FlowEffect(this.scene, this.windowManager, this.sphereColor);
 
         // Handle window resize
         window.addEventListener('resize', () => {
@@ -218,17 +218,8 @@ export class SceneManager {
             this.sphere.scale.setScalar(pulse);
         }
 
-        // Update connection beams and flow effects
-        const otherWindows = this.windowManager.getOtherWindows();
-        this.drawConnectionBeams(otherWindows);
-
-        // Update flow effect
-        if (this.flowEffect) {
-            this.flowEffect.update(otherWindows);
-        }
-
-        // Update remote spheres (spheres from other windows)
-        this.updateRemoteSpheres(otherWindows);
+        // No more connection beams or remote spheres with virtual world approach!
+        // All windows see the same world from different angles
     }
 
     updateCameraPosition() {
