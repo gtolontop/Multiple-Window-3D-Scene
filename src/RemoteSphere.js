@@ -1,0 +1,88 @@
+import * as THREE from 'three';
+
+// Represents a sphere from another window
+export class RemoteSphere {
+    constructor(scene, windowData, currentWindowManager) {
+        this.scene = scene;
+        this.windowData = windowData;
+        this.currentWindowManager = currentWindowManager;
+        this.mesh = null;
+
+        this.createMesh();
+    }
+
+    createMesh() {
+        // Create a semi-transparent "ghost" sphere
+        const geometry = new THREE.SphereGeometry(40, 32, 32);
+        const material = new THREE.MeshPhongMaterial({
+            color: this.windowData.sphereColor || 0xff0000,
+            transparent: true,
+            opacity: 0.5,
+            emissive: this.windowData.sphereColor || 0xff0000,
+            emissiveIntensity: 0.2
+        });
+
+        this.mesh = new THREE.Mesh(geometry, material);
+
+        // Add wireframe for better visibility
+        const wireframeGeometry = new THREE.SphereGeometry(42, 16, 16);
+        const wireframeMaterial = new THREE.MeshBasicMaterial({
+            color: this.windowData.sphereColor || 0xff0000,
+            wireframe: true,
+            transparent: true,
+            opacity: 0.6
+        });
+        const wireframe = new THREE.Mesh(wireframeGeometry, wireframeMaterial);
+        this.mesh.add(wireframe);
+
+        this.scene.add(this.mesh);
+        this.updatePosition();
+    }
+
+    updatePosition() {
+        if (!this.mesh) return;
+
+        // Calculate the relative position of the other window's center
+        const otherWindowCenterX = this.windowData.position.x + this.windowData.size.width / 2;
+        const otherWindowCenterY = this.windowData.position.y + this.windowData.size.height / 2;
+
+        const myWindowCenterX = this.currentWindowManager.position.x + this.currentWindowManager.size.width / 2;
+        const myWindowCenterY = this.currentWindowManager.position.y + this.currentWindowManager.size.height / 2;
+
+        // Relative position in screen space
+        const relativeX = otherWindowCenterX - myWindowCenterX;
+        const relativeY = -(otherWindowCenterY - myWindowCenterY); // Flip Y for Three.js
+
+        // Position the sphere
+        this.mesh.position.set(relativeX, relativeY, 0);
+
+        // Rotate gently
+        this.mesh.rotation.y += 0.005;
+        this.mesh.rotation.x += 0.002;
+
+        // Pulse effect
+        const pulse = 1 + Math.sin(Date.now() * 0.001) * 0.05;
+        this.mesh.scale.setScalar(pulse);
+    }
+
+    update(windowData) {
+        this.windowData = windowData;
+        this.updatePosition();
+    }
+
+    destroy() {
+        if (this.mesh) {
+            this.scene.remove(this.mesh);
+            this.mesh.geometry.dispose();
+            this.mesh.material.dispose();
+
+            // Dispose wireframe
+            if (this.mesh.children[0]) {
+                this.mesh.children[0].geometry.dispose();
+                this.mesh.children[0].material.dispose();
+            }
+
+            this.mesh = null;
+        }
+    }
+}

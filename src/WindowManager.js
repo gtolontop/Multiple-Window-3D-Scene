@@ -49,7 +49,7 @@ export class WindowManager {
         }, 1000);
     }
 
-    updateWindowData() {
+    updateWindowData(sphereColor) {
         // Get current window position and size
         this.position = {
             x: window.screenX,
@@ -69,15 +69,16 @@ export class WindowManager {
         };
 
         // Save to localStorage
-        this.saveToStorage();
+        this.saveToStorage(sphereColor);
     }
 
-    saveToStorage() {
+    saveToStorage(sphereColor) {
         const windowData = {
             id: this.id,
             position: this.position,
             size: this.size,
             screenBounds: this.screenBounds,
+            sphereColor: sphereColor, // Include sphere color!
             timestamp: Date.now()
         };
 
