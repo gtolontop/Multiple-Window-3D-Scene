@@ -62,9 +62,9 @@ class App {
                 event.preventDefault();
 
                 // Create random particles from the sphere
-                for (let i = 0; i < 5; i++) {
+                for (let i = 0; i < 10; i++) {
                     const angle = Math.random() * Math.PI * 2;
-                    const speed = 3 + Math.random() * 3;
+                    const speed = 4 + Math.random() * 4;
 
                     const velocity = {
                         x: Math.cos(angle) * speed,
@@ -75,7 +75,8 @@ class App {
                     this.particleSystem.createParticle(
                         { x: 0, y: 0, z: 0 },
                         velocity,
-                        this.sceneManager.getSphereColor()
+                        this.sceneManager.getSphereColor(),
+                        4 // particle size
                     );
                 }
             }
