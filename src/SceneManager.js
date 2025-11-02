@@ -32,17 +32,21 @@ export class SceneManager {
         this.renderer.setPixelRatio(window.devicePixelRatio);
         this.container.appendChild(this.renderer.domElement);
 
-        // Setup camera - VIRTUAL CAMERA APPROACH
-        // Each window's camera looks at the same virtual world but from different positions
-        this.camera = new THREE.PerspectiveCamera(
-            75,
-            window.innerWidth / window.innerHeight,
-            0.1,
-            10000
+        // Setup ORTHOGRAPHIC camera - KEY for perfect pixel alignment!
+        // This maps screen coordinates 1:1 to 3D space
+        const aspect = window.innerWidth / window.innerHeight;
+        const frustumSize = 1000;
+
+        this.camera = new THREE.OrthographicCamera(
+            frustumSize * aspect / -2,  // left
+            frustumSize * aspect / 2,   // right
+            frustumSize / 2,            // top
+            frustumSize / -2,           // bottom
+            0,                          // near
+            10000                       // far
         );
 
-        // Camera position will be updated based on window position in updateCameraPosition()
-        this.camera.position.z = 400;
+        this.camera.position.z = 2.5;
 
         // Setup lighting
         const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
@@ -79,32 +83,42 @@ export class SceneManager {
     }
 
     createSphere() {
-        // IMPORTANT: The sphere is at (0,0,0) in the VIRTUAL WORLD
-        // All windows see the SAME sphere, but from different camera positions
+        // This window's cube/sphere - positioned at THIS window's screen location
+        const size = 80;
 
-        const geometry = new THREE.SphereGeometry(80, 64, 64); // Bigger for better visibility
+        const geometry = new THREE.BoxGeometry(size, size, size);
         const material = new THREE.MeshPhongMaterial({
             color: this.sphereColor,
             emissive: this.sphereColor,
-            emissiveIntensity: 0.4,
-            shininess: 100,
-            specular: 0xffffff
+            emissiveIntensity: 0.3
         });
 
         this.sphere = new THREE.Mesh(geometry, material);
-        this.sphere.position.set(0, 0, 0); // Fixed at origin of virtual world
+
+        // Position will be updated based on window position
+        this.updateShapePosition();
+
         this.scene.add(this.sphere);
 
-        // Add wireframe overlay
-        const wireframeGeometry = new THREE.SphereGeometry(85, 32, 32);
-        const wireframeMaterial = new THREE.MeshBasicMaterial({
-            color: this.sphereColor,
-            wireframe: true,
-            transparent: true,
-            opacity: 0.2
-        });
-        const wireframe = new THREE.Mesh(wireframeGeometry, wireframeMaterial);
-        this.sphere.add(wireframe);
+        // Add edges for better visibility
+        const edges = new THREE.EdgesGeometry(geometry);
+        const line = new THREE.LineSegments(
+            edges,
+            new THREE.LineBasicMaterial({ color: 0xffffff, linewidth: 2 })
+        );
+        this.sphere.add(line);
+    }
+
+    updateShapePosition() {
+        if (!this.sphere) return;
+
+        // Position shape at center of THIS window's screen position
+        const targetX = this.windowManager.position.x + this.windowManager.size.width / 2;
+        const targetY = this.windowManager.position.y + this.windowManager.size.height / 2;
+
+        // Smooth interpolation for fluid movement (lerp factor 0.05)
+        this.sphere.position.x += (targetX - this.sphere.position.x) * 0.05;
+        this.sphere.position.y += (targetY - this.sphere.position.y) * 0.05;
     }
 
     drawConnectionBeams(otherWindows) {
@@ -223,26 +237,15 @@ export class SceneManager {
     }
 
     updateCameraPosition() {
-        // VIRTUAL WORLD APPROACH - The KEY to perfect synchronization!
-        //
-        // Concept: Instead of moving spheres to match window positions,
-        // we move the CAMERA based on the window's position on the screen.
-        //
-        // This creates a "portal" effect where each window is a view
-        // into the same shared 3D space.
+        // ORTHOGRAPHIC CAMERA POSITIONING - Direct screen coordinate mapping
+        // Camera position = window's top-left corner position on screen
 
-        // Get window position on screen
-        const winX = this.windowManager.position.x;
-        const winY = this.windowManager.position.y;
+        const targetX = this.windowManager.position.x + this.windowManager.size.width / 2;
+        const targetY = this.windowManager.position.y + this.windowManager.size.height / 2;
 
-        // Position camera in virtual space
-        // The camera moves OPPOSITE to window movement to create parallax
-        this.camera.position.x = winX * 0.5;  // Scale factor for better effect
-        this.camera.position.y = -winY * 0.5; // Flip Y and scale
-        this.camera.position.z = 400;          // Fixed distance from world
-
-        // Always look at the center of the virtual world (where sphere is)
-        this.camera.lookAt(0, 0, 0);
+        // Smooth lerp interpolation (0.05 factor for fluid motion)
+        this.camera.position.x += (targetX - this.camera.position.x) * 0.05;
+        this.camera.position.y += (targetY - this.camera.position.y) * 0.05;
     }
 
     updateRemoteSpheres(otherWindows) {
