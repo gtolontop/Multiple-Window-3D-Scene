@@ -6,7 +6,8 @@ export class ParticleSystem {
         this.scene = scene;
         this.windowManager = windowManager;
         this.particles = [];
-        this.maxParticles = 100;
+        this.maxParticles = 200; // Increased for more fluid effect
+        this.ambientParticleTimer = 0;
 
         // Check for incoming particles periodically
         setInterval(() => {
@@ -17,12 +18,42 @@ export class ParticleSystem {
         setInterval(() => {
             this.cleanupOldTransfers();
         }, 1000);
+
+        // Generate initial ambient particles
+        this.generateAmbientParticles(20);
     }
 
-    createParticle(position, velocity, color) {
+    generateAmbientParticles(count) {
+        const halfWidth = this.windowManager.size.width / 2;
+        const halfHeight = this.windowManager.size.height / 2;
+
+        for (let i = 0; i < count; i++) {
+            const position = {
+                x: (Math.random() - 0.5) * halfWidth * 1.5,
+                y: (Math.random() - 0.5) * halfHeight * 1.5,
+                z: (Math.random() - 0.5) * 50
+            };
+
+            const velocity = {
+                x: (Math.random() - 0.5) * 2,
+                y: (Math.random() - 0.5) * 2,
+                z: (Math.random() - 0.5) * 0.5
+            };
+
+            // Random color from palette
+            const colors = [0x8800ff, 0xff0088, 0x00ff88, 0xff8800, 0x0088ff];
+            const color = colors[Math.floor(Math.random() * colors.length)];
+
+            this.createParticle(position, velocity, color, 2);
+        }
+    }
+
+    createParticle(position, velocity, color, size) {
         // Limit number of particles
         if (this.particles.length >= this.maxParticles) {
-            return null;
+            // Remove oldest particle
+            const oldest = this.particles.shift();
+            if (oldest) oldest.destroy();
         }
 
         const particle = new Particle(
@@ -30,7 +61,8 @@ export class ParticleSystem {
             position,
             velocity,
             color,
-            this.windowManager
+            this.windowManager,
+            size
         );
 
         this.particles.push(particle);
@@ -98,6 +130,17 @@ export class ParticleSystem {
     update() {
         // Update all particles
         this.particles = this.particles.filter(particle => particle.update());
+
+        // Continuously spawn ambient particles for fluid effect
+        this.ambientParticleTimer++;
+        if (this.ambientParticleTimer > 20) { // Every ~20 frames
+            this.ambientParticleTimer = 0;
+
+            // Maintain a minimum number of ambient particles
+            if (this.particles.length < 30) {
+                this.generateAmbientParticles(5);
+            }
+        }
     }
 
     getParticleCount() {
