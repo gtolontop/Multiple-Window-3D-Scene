@@ -25,10 +25,10 @@ export class WindowManager {
             }
         });
 
-        // IMPORTANT: Poll localStorage periodically since storage event doesn't fire in same window
+        // IMPORTANT: Poll localStorage at 60fps for perfect sync
         setInterval(() => {
             this.loadExistingWindows();
-        }, 100);
+        }, 16); // ~60fps
 
         // Track window movement
         this.trackWindowMovement();
@@ -124,18 +124,8 @@ export class WindowManager {
     }
 
     trackWindowMovement() {
-        let lastX = window.screenX;
-        let lastY = window.screenY;
-
-        const checkMovement = throttle(() => {
-            if (window.screenX !== lastX || window.screenY !== lastY) {
-                lastX = window.screenX;
-                lastY = window.screenY;
-                this.updateWindowData();
-            }
-        }, 100);
-
-        setInterval(checkMovement, 100);
+        // Movement tracking is now done in the main animation loop
+        // for real-time updates at 60fps
     }
 
     findWindowAtPosition(globalX, globalY) {
