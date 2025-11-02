@@ -50,15 +50,15 @@ export class WindowManager {
     }
 
     updateWindowData(sphereColor) {
-        // Get current window position and size
+        // Get current window position and size with HIGH PRECISION
         this.position = {
-            x: window.screenX,
-            y: window.screenY
+            x: Math.round(window.screenX),
+            y: Math.round(window.screenY)
         };
 
         this.size = {
-            width: window.innerWidth,
-            height: window.innerHeight
+            width: Math.round(window.innerWidth),
+            height: Math.round(window.innerHeight)
         };
 
         this.screenBounds = {

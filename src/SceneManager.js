@@ -193,13 +193,15 @@ export class SceneManager {
     }
 
     update() {
-        // Animate the sphere (gentle rotation with pulsing)
+        // SYNCHRONIZED animation for the sphere using shared timestamp
         if (this.sphere) {
-            this.sphere.rotation.y += 0.005;
-            this.sphere.rotation.x += 0.002;
+            // Use a consistent time base for perfect sync across windows
+            const time = Date.now() * 0.001;
+            this.sphere.rotation.y = time * 0.5;
+            this.sphere.rotation.x = time * 0.2;
 
-            // Subtle pulse effect
-            const pulse = 1 + Math.sin(Date.now() * 0.001) * 0.05;
+            // Synchronized pulse effect
+            const pulse = 1 + Math.sin(time) * 0.05;
             this.sphere.scale.setScalar(pulse);
         }
 
