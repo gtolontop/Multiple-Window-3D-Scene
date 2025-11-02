@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { FlowEffect } from './FlowEffect.js';
 
 export class SceneManager {
     constructor(container, windowManager) {
@@ -10,6 +11,7 @@ export class SceneManager {
         this.renderer = null;
         this.sphere = null;
         this.connectionLines = [];
+        this.flowEffect = null;
 
         this.sphereColor = this.getRandomColor();
 
@@ -45,6 +47,9 @@ export class SceneManager {
 
         // Create main sphere for this window
         this.createSphere();
+
+        // Create flow effect
+        this.flowEffect = new FlowEffect(this.scene, this.windowManager, this.sphereColor);
 
         // Handle window resize
         window.addEventListener('resize', () => {
@@ -186,15 +191,24 @@ export class SceneManager {
     }
 
     update() {
-        // Animate the sphere (gentle rotation)
+        // Animate the sphere (gentle rotation with pulsing)
         if (this.sphere) {
             this.sphere.rotation.y += 0.005;
             this.sphere.rotation.x += 0.002;
+
+            // Subtle pulse effect
+            const pulse = 1 + Math.sin(Date.now() * 0.001) * 0.05;
+            this.sphere.scale.setScalar(pulse);
         }
 
-        // Update connection beams
+        // Update connection beams and flow effects
         const otherWindows = this.windowManager.getOtherWindows();
         this.drawConnectionBeams(otherWindows);
+
+        // Update flow effect
+        if (this.flowEffect) {
+            this.flowEffect.update(otherWindows);
+        }
     }
 
     render() {
