@@ -219,21 +219,79 @@ export class SceneManager {
         // Update camera position based on window position
         this.updateCameraPosition();
 
-        // SYNCHRONIZED animation using global time
+        // Update this window's shape position
+        this.updateShapePosition();
+
+        // SYNCHRONIZED animation using time since midnight (like original)
+        const t = this.getTime();
+
         if (this.sphere) {
-            // Use global synchronized time for perfect alignment
-            const globalTime = this.globalCoords.getGlobalTime();
-
-            this.sphere.rotation.y = globalTime * 0.5;
-            this.sphere.rotation.x = globalTime * 0.2;
-
-            // Synchronized pulse effect
-            const pulse = 1 + Math.sin(globalTime) * 0.05;
-            this.sphere.scale.setScalar(pulse);
+            this.sphere.rotation.x = t * 0.0001;
+            this.sphere.rotation.y = t * 0.0002;
         }
 
-        // No more connection beams or remote spheres with virtual world approach!
-        // All windows see the same world from different angles
+        // Update shapes for OTHER windows
+        this.updateOtherWindowShapes();
+    }
+
+    getTime() {
+        // Return milliseconds since midnight for perfect sync across windows
+        return Date.now() % (24 * 60 * 60 * 1000);
+    }
+
+    updateOtherWindowShapes() {
+        const otherWindows = this.windowManager.getOtherWindows();
+
+        // Remove shapes for windows that no longer exist
+        const activeIds = new Set(otherWindows.map(w => w.id));
+        for (const [id, shape] of this.remoteSpheres.entries()) {
+            if (!activeIds.has(id)) {
+                this.scene.remove(shape);
+                shape.geometry.dispose();
+                shape.material.dispose();
+                this.remoteSpheres.delete(id);
+            }
+        }
+
+        // Create/update shapes for other windows
+        otherWindows.forEach(win => {
+            if (!this.remoteSpheres.has(win.id)) {
+                // Create new shape for this window
+                const size = 80;
+                const geometry = new THREE.BoxGeometry(size, size, size);
+                const material = new THREE.MeshPhongMaterial({
+                    color: win.sphereColor || this.getRandomColor(),
+                    emissive: win.sphereColor || this.getRandomColor(),
+                    emissiveIntensity: 0.3
+                });
+
+                const shape = new THREE.Mesh(geometry, material);
+
+                // Add edges
+                const edges = new THREE.EdgesGeometry(geometry);
+                const line = new THREE.LineSegments(
+                    edges,
+                    new THREE.LineBasicMaterial({ color: 0xffffff, linewidth: 2 })
+                );
+                shape.add(line);
+
+                this.scene.add(shape);
+                this.remoteSpheres.set(win.id, shape);
+            }
+
+            // Update position with smooth lerp
+            const shape = this.remoteSpheres.get(win.id);
+            const targetX = win.position.x + win.size.width / 2;
+            const targetY = win.position.y + win.size.height / 2;
+
+            shape.position.x += (targetX - shape.position.x) * 0.05;
+            shape.position.y += (targetY - shape.position.y) * 0.05;
+
+            // Synchronized rotation
+            const t = this.getTime();
+            shape.rotation.x = t * 0.0001;
+            shape.rotation.y = t * 0.0002;
+        });
     }
 
     updateCameraPosition() {
@@ -248,31 +306,26 @@ export class SceneManager {
         this.camera.position.y += (targetY - this.camera.position.y) * 0.05;
     }
 
-    updateRemoteSpheres(otherWindows) {
-        // NO MORE REMOTE SPHERES!
-        // With the virtual world approach, all windows see the SAME sphere
-        // No need to render "ghost" spheres anymore
-
-        // Clean up any existing remote spheres
-        for (const [windowId, remoteSphere] of this.remoteSpheres.entries()) {
-            remoteSphere.destroy();
-            this.remoteSpheres.delete(windowId);
-        }
-    }
+    // Method removed - now handled in updateOtherWindowShapes()
 
     render() {
         this.renderer.render(this.scene, this.camera);
     }
 
     onWindowResize() {
-        // Update camera aspect ratio while maintaining FOV
-        this.camera.aspect = window.innerWidth / window.innerHeight;
+        // Update orthographic camera frustum for new aspect ratio
+        const aspect = window.innerWidth / window.innerHeight;
+        const frustumSize = 1000;
+
+        this.camera.left = frustumSize * aspect / -2;
+        this.camera.right = frustumSize * aspect / 2;
+        this.camera.top = frustumSize / 2;
+        this.camera.bottom = frustumSize / -2;
+
         this.camera.updateProjectionMatrix();
 
-        // Update renderer size with exact pixel dimensions
+        // Update renderer size
         this.renderer.setSize(window.innerWidth, window.innerHeight, true);
-
-        // Ensure pixel-perfect rendering
         this.renderer.setPixelRatio(window.devicePixelRatio);
     }
 
