@@ -30,14 +30,18 @@ export class SceneManager {
         this.renderer.setPixelRatio(window.devicePixelRatio);
         this.container.appendChild(this.renderer.domElement);
 
-        // Setup camera
+        // Setup camera with EXACT same parameters for all windows
+        // This ensures pixel-perfect alignment across windows
         this.camera = new THREE.PerspectiveCamera(
-            75,
+            75, // FIXED FOV - same for all windows
             window.innerWidth / window.innerHeight,
             0.1,
-            2000
+            5000 // Increased far plane to see distant spheres
         );
-        this.camera.position.z = 300;
+
+        // Camera at EXACT same position in all windows
+        this.camera.position.set(0, 0, 300);
+        this.camera.lookAt(0, 0, 0);
 
         // Setup lighting
         const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
@@ -250,9 +254,15 @@ export class SceneManager {
     }
 
     onWindowResize() {
+        // Update camera aspect ratio while maintaining FOV
         this.camera.aspect = window.innerWidth / window.innerHeight;
         this.camera.updateProjectionMatrix();
-        this.renderer.setSize(window.innerWidth, window.innerHeight);
+
+        // Update renderer size with exact pixel dimensions
+        this.renderer.setSize(window.innerWidth, window.innerHeight, true);
+
+        // Ensure pixel-perfect rendering
+        this.renderer.setPixelRatio(window.devicePixelRatio);
     }
 
     getScene() {
