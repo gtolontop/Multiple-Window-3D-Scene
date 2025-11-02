@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Window 3D Scene</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            overflow: hidden;
+            font-family: 'Arial', sans-serif;
+            background: #000;
+        }
+
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        #info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            z-index: 1000;
+            font-family: monospace;
+        }
+
+        #info .stat {
+            margin: 3px 0;
+        }
+
+        #instructions {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px 25px;
+            border-radius: 5px;
+            font-size: 14px;
+            text-align: center;
+            z-index: 1000;
+        }
+
+        canvas {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div id="canvas-container"></div>
+
+    <div id="info">
+        <div class="stat">Window ID: <span id="window-id">--</span></div>
+        <div class="stat">Position: <span id="position">--</span></div>
+        <div class="stat">Active Windows: <span id="window-count">--</span></div>
+        <div class="stat">Particles: <span id="particle-count">--</span></div>
+        <div class="stat">FPS: <span id="fps">--</span></div>
+    </div>
+
+    <div id="instructions">
+        Open multiple windows (Ctrl+N or Cmd+N) and arrange them side by side<br>
+        Click to generate particles that will travel between windows
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+</body>
+</html>
